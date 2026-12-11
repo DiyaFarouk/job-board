@@ -62,10 +62,12 @@ const jobSchema = mongoose.Schema(
             min: {
                 type: Number,
                 default: 0,
+                min: [0, "Minimum salary cannot be negative"],
             },
             max: {
                 type: Number,
                 default: 0,
+                min: [0, "Maximum salary cannot be negative"],
             },
             currency: {
                 type: String,

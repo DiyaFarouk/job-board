@@ -122,6 +122,11 @@ You should get:
 | `MONGODB_URI` | MongoDB Atlas connection string | `mongodb+srv://...` |
 | `JWT_SECRET` | Secret key for signing JWT tokens | `mysecretkey123` |
 | `NODE_ENV` | Environment mode | `development` or `production` |
+| `ADMIN_EMAIL` | Email for the bootstrapped company-approval administrator | Set in `backend/.env` |
+| `ADMIN_PASSWORD` | Initial administrator password (minimum 16 characters) | Set in `backend/.env` |
+| `ADMIN_NAME` | Display name for the administrator | `Job Board Admin` |
+
+On backend startup, the server creates the configured administrator if the email is not already registered. Keep these values in the ignored `backend/.env` file and do not commit them. Sign in through `/api/auth/signin`; company approvals are restricted to accounts with the `admin` role.
 
 ---
 

@@ -119,10 +119,16 @@ const updateCompany = async (req, res) => {
             })
         }
 
+        const allowedFields = ["name", "description", "website", "location", "industry", "logo"]
+        const updates = {}
+        allowedFields.forEach((field) => {
+            if (req.body[field] !== undefined) updates[field] = req.body[field]
+        })
+
         const updated = await Company.findByIdAndUpdate(
             req.params.id,
-            req.body,
-            { new: true }  // returns the updated document
+            updates,
+            { new: true, runValidators: true }
         )
 
         return res.status(200).json({

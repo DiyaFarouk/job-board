@@ -31,6 +31,27 @@ const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
 // is the logged in user the one who posted this job?
 const isOwner = (job, user) => job.postedBy.toString() === user.id
 
+const validateSalary = (salary) => {
+    if (!salary) return null
+    const min = salary.min === undefined ? 0 : Number(salary.min)
+    const max = salary.max === undefined ? 0 : Number(salary.max)
+    if (!Number.isFinite(min) || !Number.isFinite(max) || min < 0 || max < 0) {
+        return "Salary values must be valid non-negative numbers"
+    }
+    if (max > 0 && min > max) {
+        return "Minimum salary cannot be greater than maximum salary"
+    }
+    return null
+}
+
+const validateDeadline = (deadline) => {
+    if (deadline === undefined || deadline === null || deadline === "") return null
+    const parsedDeadline = new Date(deadline)
+    if (Number.isNaN(parsedDeadline.getTime())) return "Deadline must be a valid date"
+    if (parsedDeadline <= new Date()) return "Deadline must be in the future"
+    return null
+}
+
 // ─────────────────────────────────────────
 // PUBLIC FUNCTIONS — no login needed
 // ─────────────────────────────────────────
@@ -142,26 +163,25 @@ const createJob = async (req, res) => {
         if (!company) {
             return res.status(400).json({ message: "Create a company profile before posting jobs" })
         }
-        // comment this check out while testing if you have no admin account yet
-        if (!company.isVerified) {
-            return res.status(403).json({ message: "Your company is awaiting admin verification" })
-        }
-
-        if (salary?.max && salary.min > salary.max) {
-            return res.status(400).json({ message: "Minimum salary cannot be greater than maximum salary" })
-        }
-        if (deadline && new Date(deadline) < new Date()) {
-            return res.status(400).json({ message: "Deadline must be in the future" })
-        }
+        const salaryError = validateSalary(salary)
+        if (salaryError) return res.status(400).json({ message: salaryError })
+        const deadlineError = validateDeadline(deadline)
+        if (deadlineError) return res.status(400).json({ message: deadlineError })
 
         const job = await Job.create({
             title, description, requirements, responsibilities, location,
             type, category, experienceLevel, skills, salary, deadline,
             postedBy: req.user.id,
-            company: company._id
+            company: company._id,
+            isOpen: company.isVerified
         })
 
-        return res.status(201).json({ message: "Job created successfully", job })
+        return res.status(201).json({
+            message: company.isVerified
+                ? "Job published successfully"
+                : "Job saved as a draft. Company verification is required before it can be published.",
+            job
+        })
     } catch (err) {
         return handleError(res, err)
     }
@@ -185,6 +205,13 @@ const updateJob = async (req, res) => {
         allowedFields.forEach((field) => {
             if (req.body[field] !== undefined) job[field] = req.body[field]
         })
+
+        const salaryError = validateSalary(job.salary)
+        if (salaryError) return res.status(400).json({ message: salaryError })
+        if (req.body.deadline !== undefined) {
+            const deadlineError = validateDeadline(req.body.deadline)
+            if (deadlineError) return res.status(400).json({ message: deadlineError })
+        }
 
         await job.save()   // save() runs the schema validators (enums, required)
 
@@ -242,6 +269,10 @@ const reopenJob = async (req, res) => {
         }
         if (!isOwner(job, req.user)) {
             return res.status(403).json({ message: "You are not authorized to reopen this job" })
+        }
+        const company = await Company.findOne({ owner: req.user.id })
+        if (!company?.isVerified) {
+            return res.status(403).json({ message: "Company verification is required before publishing jobs" })
         }
         // otherwise closeExpiredJobs would just close it again
         if (job.deadline && job.deadline < new Date()) {
@@ -360,7 +391,10 @@ const withdrawApplication = async (req, res) => {
             return res.status(404).json({ message: "You have not applied to this job" })
         }
 
-        await Job.findByIdAndUpdate(req.params.id, { $inc: { applicationCount: -1 } })
+        await Job.updateOne(
+            { _id: req.params.id, applicationCount: { $gt: 0 } },
+            { $inc: { applicationCount: -1 } }
+        )
 
         return res.status(200).json({ message: "Application withdrawn successfully" })
     } catch (err) {
@@ -464,4 +498,3 @@ module.exports = {
     // utility
     closeExpiredJobs
 }
-

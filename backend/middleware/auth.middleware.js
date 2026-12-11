@@ -6,7 +6,11 @@ const User = require("../models/user.model.js")
 // 1 — protect route (verify token + attach user)
 const protectRoute = async (req, res, next) => {
     try {
-        const accessToken = req.cookies.access_token
+        const authorization = req.headers.authorization
+        const bearerToken = authorization?.startsWith("Bearer ")
+            ? authorization.slice(7)
+            : null
+        const accessToken = req.cookies?.access_token || bearerToken
 
         if (!accessToken) {
             return res.status(401).json({

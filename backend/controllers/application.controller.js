@@ -14,6 +14,9 @@ const handleError = (res, err) => {
     if (err.name === "CastError") {
         return res.status(400).json({ message: "Invalid id" })
     }
+    if (err.code === 11000) {
+        return res.status(409).json({ message: "Application already exists" })
+    }
     return res.status(500).json({ message: err.message })
 }
 
@@ -78,8 +81,8 @@ const getApplicationById = async (req, res) => {
             return res.status(404).json({ message: "Application not found" })
         }
 
-        const isCandidate = application.candidate?.id === req.user.id
-        const isJobOwner = application.job.postedBy.toString() === req.user.id
+        const isCandidate = application.candidate?.id?.toString() === req.user.id.toString()
+        const isJobOwner = application.job.postedBy.toString() === req.user.id.toString()
         const isAdmin = req.user.role === "admin"
 
         if (!isCandidate && !isJobOwner && !isAdmin) {

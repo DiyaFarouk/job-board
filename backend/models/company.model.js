@@ -1,8 +1,8 @@
 //Company.model.js
 const mongoose = require("mongoose")
 const companySchema = mongoose.Schema({
-owner: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
-name: { type: String, required: true },
+owner: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, unique: true },
+name: { type: String, required: true, trim: true },
 description: String,
 logo: String,
 website: String,

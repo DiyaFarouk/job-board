@@ -6,25 +6,25 @@ const {candidateOnly,companyOnly,adminOnly} = require("../middleware/role.middle
 //public
 router.get("/", getAllJobs)
 router.get("/category/:category", getJobsByCategory)
-router.get("/:id", getJobsById)
 router.get("/search", searchJobs)
+router.get("/applications/me", protectRoute,candidateOnly,getMyApplications)
+router.get("/me", protectRoute, companyOnly,getMyJobs)
+router.get("/admin", protectRoute,adminOnly, getAllJobsAdmin)
+router.get("/:id", getJobsById)
 
 //company only
 router.post("/",protectRoute, companyOnly,createJob)
 router.put("/:id",protectRoute,companyOnly, updateJob)
-router.delete("/:id",protectRoute,companyOnly, deleteJob)
 router.patch("/:id/close",protectRoute,companyOnly, closeJob)
 router.patch("/:id/reopen",protectRoute,companyOnly, reopenJob)
-router.get("/me", protectRoute, companyOnly,getMyJobs)
 router.get("/:id/applicants", protectRoute,companyOnly,getJobApplicants)
+router.delete("/applications/:id/withdraw", protectRoute,candidateOnly, withdrawApplication)
+router.delete("/:id",protectRoute,companyOnly, deleteJob)
 
 //candidate only
 router.post("/:id/apply", protectRoute,candidateOnly, applyToJob)
-router.get("/applications/me", protectRoute,candidateOnly,getMyApplications)
-router.delete("/applications/:id/withdraw", protectRoute,candidateOnly, withdrawApplication)
 
 //admin only
-router.get("/admin", protectRoute,adminOnly, getAllJobsAdmin)
 router.delete("/admin/:id", protectRoute,adminOnly, deleteJobAdmin)
 router.patch("/admin/:id/close", protectRoute,adminOnly, closeJobAdmin)
 

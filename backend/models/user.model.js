@@ -1,18 +1,43 @@
 const mongoose = require("mongoose")
-const userSchema = mongoose.Schema({
-    userId:{type:mongoose.Schema.Types.ObjectId,ref:"user"},
-    name: { type: String, required: true },
-    email: { type: String, required: true, unique: true },
-    password: { type: String, required: true }, // hashed with bcrypt
-    role: { type: String, enum: ['candidate', 'company', 'admin'],
-    default: 'candidate' },
-    avatar: String, // Cloudinary URL
-    cv: String, // Cloudinary URL
+
+const userSchema = new mongoose.Schema({
+    name: {
+        type: String,
+        required: [true, "Name is required"],
+        trim: true,
+        minlength: [2, "Name must be at least 2 characters"],
+        maxlength: [100, "Name cannot exceed 100 characters"]
+    },
+    email: {
+        type: String,
+        required: [true, "Email is required"],
+        unique: true,
+        lowercase: true,
+        trim: true,
+        match: [/^[^\s@]+@[^\s@]+\.[^\s@]+$/, "Invalid email address"]
+    },
+    password: {
+        type: String,
+        required: [true, "Password is required"],
+        select: false
+    },
+    role: {
+        type: String,
+        enum: ["candidate", "company", "admin"],
+        default: "candidate"
+    },
+    avatar: String,
+    cv: String,
     skills: [String],
-    phone: String,
- 
-},{timestamps:true})
+    phone: String
+}, { timestamps: true })
 
-const User =mongoose.model("User",userSchema)
+userSchema.set("toJSON", {
+    transform: (_document, returnedObject) => {
+        delete returnedObject.password
+        delete returnedObject.__v
+        return returnedObject
+    }
+})
 
-module.exports=User
+module.exports = mongoose.models.User || mongoose.model("User", userSchema)
